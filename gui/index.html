@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Gaming, Knowledge and Budget Management System</title>
+<style>
+:root{
+  --paper:#E9EEF2; --card:#FFFFFF; --ink:#14213D; --muted:#5B6B82;
+  --line:#C5CFDA; --gold:#E9A820; --x:#D1495B; --o:#00798C; --ok:#2E8B57; --bad:#C0392B;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:18px 20px;border-bottom:6px solid var(--gold)}
+header h1{margin:0;font:700 clamp(1.1rem,3.5vw,1.6rem)/1.25 Georgia,serif;max-width:720px}
+main{max-width:760px;margin:0 auto;padding:20px}
+h2{font:700 1.5rem Georgia,serif;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px}
+.screen{display:none}.screen.on{display:block}
+.menu{display:grid;gap:14px}
+.tile{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:18px;cursor:pointer;font:inherit;color:inherit}
+.tile strong{display:block;font:700 1.25rem Georgia,serif}
+.tile span{color:var(--muted)}
+.tile:hover{background:var(--gold)}.tile:hover span{color:var(--ink)}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:4px;padding:10px 16px;font-weight:600}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.btn.inc{background:var(--ok)}.btn.exp{background:var(--bad)}
+.back{background:none;border:0;color:var(--muted);padding:0;margin-bottom:12px;text-decoration:underline}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+/* Tic-Tac-Toe */
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:330px;margin:14px 0}
+.cell{aspect-ratio:1;background:var(--card);border:2px solid var(--ink);border-radius:4px;font:700 3rem Georgia,serif;color:var(--ink)}
+.cell.X{color:var(--x)}.cell.O{color:var(--o)}
+.cell.win{background:var(--gold)}
+#tttStatus{font-weight:700;font-size:1.1rem;min-height:1.6em}
+/* Quiz */
+.panel{background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:18px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=number]{width:100%;padding:10px;border:2px solid var(--line);border-radius:4px;font:inherit;background:#fff;color:var(--ink)}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:4px;padding:10px 12px;margin-top:8px}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt.right{background:#DFF3E7;border-color:var(--ok)}
+.opt.wrong{background:#F8DEDA;border-color:var(--bad)}
+.meta{color:var(--muted);font-size:.95rem}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;background:var(--gold)}
+.msg{min-height:1.4em;font-weight:600;margin-top:10px}
+table{width:100%;border-collapse:collapse;margin-top:10px;background:#fff}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{background:var(--ink);color:#fff}
+td.num{text-align:right;white-space:nowrap}
+.inc-t{color:var(--ok);font-weight:600}.exp-t{color:var(--bad);font-weight:600}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.sum div{background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:12px}
+.sum b{display:block;font:700 1.3rem Georgia,serif}
+.tablewrap{overflow-x:auto}
+@media (prefers-reduced-motion:no-preference){.tile,.btn{transition:background .15s}}
+</style>
+</head>
+<body>
+<header><h1>Student Gaming, Knowledge and Budget Management System</h1></header>
+<main>
+
+<!-- MENU -->
+<section id="menu" class="screen on">
+  <h2>Main menu</h2>
+  <p class="sub">Choose a module to start.</p>
+  <div class="menu">
+    <button class="tile" data-go="ttt"><strong>Tic-Tac-Toe</strong><span>Two players, one board.</span></button>
+    <button class="tile" data-go="quiz"><strong>Smart Quiz Challenge</strong><span>6 questions about C++. Scores are saved.</span></button>
+    <button class="tile" data-go="budget"><strong>Student Budget</strong><span>Track your income and expenses in ETB.</span></button>
+    <button class="tile" data-go="history"><strong>Quiz score history</strong><span>See every saved quiz result.</span></button>
+  </div>
+</section>
+
+<!-- TIC-TAC-TOE -->
+<section id="ttt" class="screen">
+  <button class="back" data-go="menu">Back to menu</button>
+  <h2>Tic-Tac-Toe</h2>
+  <p class="sub">Player 1 is X. Player 2 is O.</p>
+  <div id="tttStatus" aria-live="polite"></div>
+  <div class="board" id="board"></div>
+  <div class="row"><button class="btn" id="tttReset">New game</button></div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="screen">
+  <button class="back" data-go="menu">Back to menu</button>
+  <h2>Smart Quiz Challenge</h2>
+  <div id="quizStart" class="panel">
+    <p>There are 6 questions. Each correct answer gives 1 point.</p>
+    <label for="qName">Your name</label>
+    <input type="text" id="qName" maxlength="40" autocomplete="off">
+    <div class="msg" id="qNameMsg" style="color:var(--bad)"></div>
+    <div class="row"><button class="btn" id="qBegin">Start quiz</button></div>
+  </div>
+  <div id="quizPlay" class="panel" style="display:none">
+    <div class="meta" id="qCount"></div>
+    <div class="bar"><i id="qBar"></i></div>
+    <h3 id="qText" style="margin:0 0 6px"></h3>
+    <div id="qOpts"></div>
+    <div class="msg" id="qFeedback" aria-live="polite"></div>
+    <div class="row"><button class="btn" id="qNext" style="display:none">Next question</button></div>
+  </div>
+  <div id="quizEnd" class="panel" style="display:none">
+    <h3 style="margin-top:0">Quiz results</h3>
+    <p id="qResult"></p>
+    <div class="row">
+      <button class="btn" id="qAgain">Play again</button>
+      <button class="btn alt" data-go="history">View history</button>
+    </div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section id="history" class="screen">
+  <button class="back" data-go="menu">Back to menu</button>
+  <h2>Quiz score history</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Student</th><th>Score</th></tr></thead>
+    <tbody id="histBody"></tbody>
+  </table></div>
+  <p class="meta" id="histEmpty"></p>
+</section>
+
+<!-- BUDGET -->
+<section id="budget" class="screen">
+  <button class="back" data-go="menu">Back to menu</button>
+  <h2>Student Budget</h2>
+  <div class="sum">
+    <div><span class="meta">Total income</span><b id="sInc">0.00 ETB</b></div>
+    <div><span class="meta">Total expenses</span><b id="sExp">0.00 ETB</b></div>
+    <div><span class="meta">Balance</span><b id="sBal">0.00 ETB</b></div>
+  </div>
+  <p class="meta" id="sStatus"></p>
+  <div class="panel">
+    <label for="bAmt">Amount (ETB)</label>
+    <input type="number" id="bAmt" min="0.01" step="0.01" inputmode="decimal">
+    <label for="bDesc">Description</label>
+    <input type="text" id="bDesc" maxlength="60" autocomplete="off">
+    <div class="msg" id="bMsg" aria-live="polite"></div>
+    <div class="row">
+      <button class="btn inc" id="addInc">Add income</button>
+      <button class="btn exp" id="addExp">Add expense</button>
+    </div>
+  </div>
+  <h3>Transactions</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Type</th><th>Description</th><th>Amount</th></tr></thead>
+    <tbody id="bBody"></tbody>
+  </table></div>
+  <p class="meta" id="bEmpty"></p>
+</section>
+
+</main>
+<script>
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+function load(key){ try { return JSON.parse(localStorage.getItem(key)) || []; } catch(e){ return []; } }
+function save(key, val){ try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){} }
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  if (id === 'history') renderHistory();
+  if (id === 'budget') renderBudget();
+  if (id === 'quiz') resetQuiz();
+  if (id === 'ttt') resetTTT();
+  window.scrollTo(0,0);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-go]');
+  if (t) show(t.dataset.go);
+});
+
+// ---------- Tic-Tac-Toe ----------
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let cells, player, over;
+function checkWinner(){
+  for (const l of LINES){
+    const [a,b,c] = l;
+    if (cells[a] && cells[a] === cells[b] && cells[b] === cells[c]) return l;
+  }
+  return null;
+}
+function resetTTT(){
+  cells = Array(9).fill(''); player = 'X'; over = false;
+  $('tttStatus').textContent = "Player X's turn.";
+  drawBoard(null);
+}
+function drawBoard(win){
+  const b = $('board'); b.innerHTML = '';
+  cells.forEach((v,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'cell ' + v + (win && win.includes(i) ? ' win' : '');
+    btn.textContent = v;
+    btn.setAttribute('aria-label', 'Position ' + (i+1) + (v ? ', ' + v : ', empty'));
+    btn.addEventListener('click', () => play(i));
+    b.appendChild(btn);
+  });
+}
+function play(i){
+  if (over || cells[i]) return;
+  cells[i] = player;
+  const win = checkWinner();
+  if (win){
+    over = true;
+    $('tttStatus').textContent = 'Congratulations! Player ' + player + ' wins!';
+  } else if (cells.every(Boolean)){
+    over = true;
+    $('tttStatus').textContent = 'The game is a draw!';
+  } else {
+    player = player === 'X' ? 'O' : 'X';
+    $('tttStatus').textContent = "Player " + player + "'s turn.";
+  }
+  drawBoard(win);
+}
+$('tttReset').addEventListener('click', resetTTT);
+
+// ---------- Quiz ----------
+const QUESTIONS = [
+  {q:'Which language is used to develop this project?', o:['Python','C++','Java','HTML'], a:1},
+  {q:'Which symbol ends a C++ statement?', o:['.',':',';',','], a:2},
+  {q:'Which data type stores whole numbers?', o:['int','float','double','string'], a:0},
+  {q:'Which keyword marks a function that returns no value?', o:['function','define','void','return'], a:2},
+  {q:'Which structure stores multiple values of the same type?', o:['Array','Function','Loop','Class'], a:0},
+  {q:'Which object is commonly used to display output in C++?', o:['cin','cout','getline','return'], a:1}
+];
+let qi, qScore, qUser;
+function resetQuiz(){
+  $('quizStart').style.display = 'block';
+  $('quizPlay').style.display = 'none';
+  $('quizEnd').style.display = 'none';
+  $('qName').value = ''; $('qNameMsg').textContent = '';
+}
+$('qBegin').addEventListener('click', () => {
+  const name = $('qName').value.trim().replace(/\|/g,'/');
+  if (!name){ $('qNameMsg').textContent = 'Enter your name to start.'; return; }
+  qUser = name; qi = 0; qScore = 0;
+  $('quizStart').style.display = 'none';
+  $('quizPlay').style.display = 'block';
+  showQuestion();
+});
+function showQuestion(){
+  const item = QUESTIONS[qi];
+  $('qCount').textContent = 'Question ' + (qi+1) + ' of ' + QUESTIONS.length;
+  $('qBar').style.width = (qi / QUESTIONS.length * 100) + '%';
+  $('qText').textContent = item.q;
+  $('qFeedback').textContent = '';
+  $('qNext').style.display = 'none';
+  const box = $('qOpts'); box.innerHTML = '';
+  item.o.forEach((text, idx) => {
+    const b = document.createElement('button');
+    b.className = 'opt'; b.textContent = (idx+1) + '. ' + text;
+    b.addEventListener('click', () => answer(idx));
+    box.appendChild(b);
+  });
+}
+function answer(idx){
+  const item = QUESTIONS[qi];
+  const btns = $('qOpts').querySelectorAll('.opt');
+  btns.forEach((b,i) => {
+    b.disabled = true;
+    if (i === item.a) b.classList.add('right');
+    else if (i === idx) b.classList.add('wrong');
+  });
+  if (idx === item.a){ qScore++; $('qFeedback').textContent = 'Correct answer!'; }
+  else $('qFeedback').textContent = 'Incorrect! Correct answer: ' + item.o[item.a];
+  $('qNext').textContent = qi === QUESTIONS.length - 1 ? 'See results' : 'Next question';
+  $('qNext').style.display = 'inline-block';
+}
+$('qNext').addEventListener('click', () => {
+  qi++;
+  if (qi < QUESTIONS.length) showQuestion(); else finishQuiz();
+});
+function finishQuiz(){
+  const pct = qScore * 100 / QUESTIONS.length;
+  let note = pct >= 80 ? 'Excellent performance!' : pct >= 50 ? 'Good effort! Keep practicing.' : 'Keep studying. You can improve!';
+  $('quizPlay').style.display = 'none';
+  $('quizEnd').style.display = 'block';
+  $('qResult').textContent = qUser + ', your score is ' + qScore + '/' + QUESTIONS.length + ' (' + pct.toFixed(1) + '%). ' + note;
+  const h = load('sgkbms_quiz');
+  h.push({name:qUser, score:qScore, total:QUESTIONS.length});
+  save('sgkbms_quiz', h);
+}
+$('qAgain').addEventListener('click', resetQuiz);
+function renderHistory(){
+  const h = load('sgkbms_quiz'), body = $('histBody');
+  body.innerHTML = '';
+  h.forEach(r => {
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = r.name;
+    const b = document.createElement('td'); b.textContent = r.score + '/' + r.total;
+    tr.append(a, b); body.appendChild(tr);
+  });
+  $('histEmpty').textContent = h.length ? '' : 'No quiz results yet. Take the quiz to add one.';
+}
+
+// ---------- Budget ----------
+const MAX_TX = 100;
+function money(n){ return n.toFixed(2) + ' ETB'; }
+function addTx(type){
+  const tx = load('sgkbms_budget');
+  const amount = parseFloat($('bAmt').value);
+  const desc = $('bDesc').value.trim().replace(/\|/g,'/');
+  const msg = $('bMsg');
+  msg.style.color = 'var(--bad)';
+  if (tx.length >= MAX_TX){ msg.textContent = 'Transaction storage is full.'; return; }
+  if (!(amount > 0)){ msg.textContent = 'Enter an amount greater than zero.'; return; }
+  if (!desc){ msg.textContent = 'Enter a description.'; return; }
+  tx.push({type, amount, desc});
+  save('sgkbms_budget', tx);
+  $('bAmt').value = ''; $('bDesc').value = '';
+  msg.style.color = 'var(--ok)';
+  msg.textContent = type + ' recorded successfully!';
+  renderBudget();
+}
+$('addInc').addEventListener('click', () => addTx('Income'));
+$('addExp').addEventListener('click', () => addTx('Expense'));
+function renderBudget(){
+  const tx = load('sgkbms_budget');
+  let inc = 0, exp = 0;
+  const body = $('bBody'); body.innerHTML = '';
+  tx.forEach((t,i) => {
+    if (t.type === 'Income') inc += t.amount; else exp += t.amount;
+    const tr = document.createElement('tr');
+    const c = [i+1, t.type, t.desc, money(t.amount)];
+    c.forEach((v,k) => {
+      const td = document.createElement('td');
+      td.textContent = v;
+      if (k === 1) td.className = t.type === 'Income' ? 'inc-t' : 'exp-t';
+      if (k === 3) td.className = 'num';
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  const bal = inc - exp;
+  $('sInc').textContent = money(inc);
+  $('sExp').textContent = money(exp);
+  $('sBal').textContent = money(bal);
+  $('sStatus').textContent = bal > 0 ? 'Status: You have money remaining.'
+    : bal < 0 ? 'Status: Your expenses exceed your income!'
+    : 'Status: Your income and expenses are equal.';
+  $('bEmpty').textContent = tx.length ? '' : 'No transactions yet. Add your first income or expense above.';
+}
+</script>
+</body>
+</html>
