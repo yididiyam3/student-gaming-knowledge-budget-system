@@ -17,3 +17,8 @@ On Windows, run `program.exe` instead of `./program`.
 
 ## Concepts used
 Functions, arrays, structures, strings and file handling.
+## Web GUI (bonus)
+Open `gui/index.html` in a browser to use the clickable version.
+Live version: https://yididiyam3.github.io/student-gaming-knowledge-budget-system/gui/
+
+The C++ console program (`main.cpp`) is the main project.
